@@ -6,7 +6,7 @@ Aplicación Android para registrar y consultar incidencias urbanas cercanas. El 
 
 1. Extrae todo el ZIP en una carpeta normal de Windows, por ejemplo `C:\Proyectos\AlertaVecinal`.
 2. En Android Studio pulsa **Open** y selecciona la carpeta que contiene `settings.gradle.kts`.
-3. Si Android Studio lo solicita, instala **Android SDK Platform 35** y **Android SDK Build-Tools 35.0.0** en **Tools > SDK Manager**. En **Settings > Build, Execution, Deployment > Build Tools > Gradle** selecciona un Gradle JDK compatible, como JDK 17 o el JDK 21 integrado. El código se compila para JVM 17.
+3. Si Android Studio lo solicita, instala **Android SDK Platform 35** y **Android SDK Build-Tools 35.0.0** en **Tools > SDK Manager**. En **Settings > Build, Execution, Deployment > Build Tools > Gradle** selecciona un Gradle JDK compatible, como JDK 17 completo o el JDK 21 integrado si incluye el compilador de Java. El código se compila para JVM 17.
 4. Espera la sincronización de Gradle. Usa un emulador con imagen **Google Play** o **Google APIs**, o conecta tu teléfono Android con depuración USB. Android 8.0 (API 26) es la versión mínima.
 5. Para entrar con una cuenta y guardar fotos, completa una de las opciones del apartado siguiente. Después vuelve a sincronizar y pulsa **Run ▶**.
 
@@ -74,7 +74,7 @@ Para la demostración usa incidencias de prueba, una foto de un objeto o espacio
 2. En el dispositivo A crea un reporte con título, descripción, categoría, ubicación y una foto de cámara o galería. Muestra que aparece en B sin volver a abrir la pantalla.
 3. En B confirma el reporte. Abre su detalle de nuevo y comprueba que el botón indica que ya lo confirmaste. En A cambia el estado a **En revisión** y **Resuelto**. Observa los cambios en B.
 4. En A guarda un radio, filtros y el tema. Activa modo avión y comprueba que los reportes ya cargados siguen disponibles en el mapa de proximidad. Cierra y abre la app para comprobar que se conservan los ajustes.
-5. Con GPS disponible, guarda un segundo reporte en modo avión. Debe indicar **Pendiente de sincronizar**. Desactiva modo avión y comprueba que el reporte aparece en B. Para probar el caché de una fotografía, abre el detalle en línea antes de desconectar.
+5. Con GPS disponible, guarda un segundo reporte en modo avión. Debe indicar **Pendiente de sincronizar**. Si tu teléfono mantiene el Wi-Fi activo en modo avión, apágalo para esta prueba. Desactiva modo avión y comprueba que el reporte aparece en B. Para probar el caché de una fotografía, abre el detalle en línea antes de desconectar.
 6. Ejecuta las pruebas en la terminal PowerShell de Android Studio:
 
    ```powershell
