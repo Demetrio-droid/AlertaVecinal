@@ -20,11 +20,12 @@ data class IncidentEntity(
     val photo: String,
     val status: String,
     val createdAt: Long,
-    val queued: Boolean
+    val queued: Boolean,
+    val confirmations: Long = 0
 ) {
     fun toDomain() = IncidentReport(
         id, owner, title, description, Category.valueOf(category),
-        Coordinates(latitude, longitude), photo, Status.valueOf(status), createdAt, queued
+        Coordinates(latitude, longitude), photo, Status.valueOf(status), createdAt, queued, confirmations
     )
 }
 

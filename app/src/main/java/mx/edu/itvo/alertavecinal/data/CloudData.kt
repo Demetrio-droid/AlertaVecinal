@@ -8,6 +8,7 @@ import com.google.firebase.FirebaseOptions
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.DocumentSnapshot
 import com.google.firebase.firestore.FirebaseFirestore
+import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.MetadataChanges
 import com.google.firebase.firestore.Source
 import com.google.firebase.storage.FirebaseStorage
@@ -88,17 +89,18 @@ private data class IncidentDto(
     val longitude: Double,
     val photo: String,
     val status: String,
-    val createdAt: Long
+    val createdAt: Long,
+    val confirmations: Long
 ) {
     fun toEntity(id: String) = IncidentEntity(
         id, owner, title, description, Category.valueOf(category).name,
-        latitude, longitude, photo, Status.valueOf(status).name, createdAt, false
+        latitude, longitude, photo, Status.valueOf(status).name, createdAt, false, confirmations
     )
 
     fun fields(): Map<String, Any> = mapOf(
         "owner" to owner, "title" to title, "description" to description,
         "category" to category, "latitude" to latitude, "longitude" to longitude,
-        "photo" to photo, "status" to status, "createdAt" to createdAt
+        "photo" to photo, "status" to status, "createdAt" to createdAt, "confirmations" to confirmations
     )
 }
 
@@ -111,11 +113,12 @@ private fun DocumentSnapshot.toDto() = IncidentDto(
     longitude = requireNotNull(getDouble("longitude")),
     photo = requireNotNull(getString("photo")),
     status = requireNotNull(getString("status")),
-    createdAt = requireNotNull(getLong("createdAt"))
+    createdAt = requireNotNull(getLong("createdAt")),
+    confirmations = getLong("confirmations") ?: 0
 )
 
 private fun IncidentEntity.toDto(objectPath: String) = IncidentDto(
-    owner, title, description, category, latitude, longitude, objectPath, status, createdAt
+    owner, title, description, category, latitude, longitude, objectPath, status, createdAt, confirmations
 )
 
 class HybridIncidents(
@@ -191,6 +194,7 @@ class HybridIncidents(
         cloud.firestore.runTransaction { transaction ->
             if (!transaction.get(reference).exists()) {
                 transaction.set(reference, mapOf("confirmed" to true))
+                transaction.update(collection.document(reportId), "confirmations", FieldValue.increment(1L))
             }
             Unit
         }.await()

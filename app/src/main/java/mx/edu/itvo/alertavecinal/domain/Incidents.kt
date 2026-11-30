@@ -52,7 +52,8 @@ data class IncidentReport(
     val photo: String,
     val status: Status,
     val createdAt: Long,
-    val waitingToSync: Boolean
+    val waitingToSync: Boolean,
+    val confirmations: Long = 0
 )
 
 interface IncidentRepository {

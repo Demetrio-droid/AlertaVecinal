@@ -291,6 +291,7 @@ private fun ReportDetails(
         if (image == null) Text("Fotografía no disponible en el dispositivo.")
         else AsyncImage(image, "Evidencia del reporte", Modifier.fillMaxWidth().height(210.dp))
         if (!report.waitingToSync) {
+            Text("Confirmaciones de la comunidad · ${report.confirmations}")
             Button({ vm.confirm(report.id) }, enabled = online && !busy && !voted) {
                 Text(if (voted) "Ya confirmaste este reporte" else "Confirmar incidencia")
             }

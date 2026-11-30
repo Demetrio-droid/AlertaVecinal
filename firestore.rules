@@ -6,7 +6,7 @@ service cloud.firestore {
     }
     function validNewReport(id) {
       let d = request.resource.data;
-      let fields = ['owner', 'title', 'description', 'category', 'latitude', 'longitude', 'photo', 'status', 'createdAt'];
+      let fields = ['owner', 'title', 'description', 'category', 'latitude', 'longitude', 'photo', 'status', 'createdAt', 'confirmations'];
       return d.keys().hasAll(fields) && d.keys().hasOnly(fields)
         && d.owner == request.auth.uid
         && d.title is string && d.title.size() >= 4 && d.title.size() <= 80
@@ -15,21 +15,35 @@ service cloud.firestore {
         && d.latitude is number && d.latitude >= -90 && d.latitude <= 90
         && d.longitude is number && d.longitude >= -180 && d.longitude <= 180
         && d.photo == 'evidence/' + request.auth.uid + '/' + id + '.jpg'
-        && d.status == 'PENDING' && d.createdAt is int && d.createdAt > 0;
+        && d.status == 'PENDING' && d.createdAt is int && d.createdAt > 0
+        && d.confirmations == 0;
+    }
+    function validStatusChange() {
+      return request.auth.uid == resource.data.owner
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status'])
+        && ((resource.data.status == 'PENDING' && request.resource.data.status == 'REVIEW')
+          || (resource.data.status == 'REVIEW' && request.resource.data.status == 'RESOLVED'));
+    }
+    function validVoteIncrement(id) {
+      let ballot = /databases/$(database)/documents/incidents/$(id)/votes/$(request.auth.uid);
+      return request.resource.data.diff(resource.data).affectedKeys().hasOnly(['confirmations'])
+        && request.resource.data.confirmations == resource.data.get('confirmations', 0) + 1
+        && !exists(ballot) && existsAfter(ballot);
     }
     match /incidents/{id} {
       allow read: if signedIn();
       allow create: if signedIn() && validNewReport(id);
-      allow update: if signedIn() && request.auth.uid == resource.data.owner
-        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status'])
-        && ((resource.data.status == 'PENDING' && request.resource.data.status == 'REVIEW')
-          || (resource.data.status == 'REVIEW' && request.resource.data.status == 'RESOLVED'));
+      allow update: if signedIn() && (validStatusChange() || validVoteIncrement(id));
       match /votes/{uid} {
+        function tallyIncreased() {
+          let report = /databases/$(database)/documents/incidents/$(id);
+          return exists(report)
+            && getAfter(report).data.confirmations == get(report).data.get('confirmations', 0) + 1;
+        }
         allow get: if signedIn() && request.auth.uid == uid;
         allow create: if signedIn() && request.auth.uid == uid
-          && exists(/databases/$(database)/documents/incidents/$(id))
           && request.resource.data.keys().hasOnly(['confirmed'])
-          && request.resource.data.confirmed == true;
+          && request.resource.data.confirmed == true && tallyIncreased();
       }
     }
   }

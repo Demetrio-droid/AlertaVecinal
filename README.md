@@ -64,7 +64,7 @@ flowchart TD
     WORK["WorkManager"] --> DATA
 ```
 
-Cuando el usuario guarda un reporte, la app comprime la foto y guarda una fila local con un identificador único. WorkManager lee las filas pendientes al recuperar conexión. Sube el JPEG y luego publica el documento con el mismo identificador. Un segundo dispositivo recibe el cambio por el listener de Firestore. Los votos se guardan como `incidents/{reporte}/votes/{uid}`. Ese identificador y las reglas permiten una confirmación por usuario en cada reporte. Solo el autor puede mover el reporte de Pendiente a En revisión y después a Resuelto.
+Cuando el usuario guarda un reporte, la app comprime la foto y guarda una fila local con un identificador único. WorkManager lee las filas pendientes al recuperar conexión. Sube el JPEG y luego publica el documento con el mismo identificador. Un segundo dispositivo recibe el cambio por el listener de Firestore. Los votos se guardan como `incidents/{reporte}/votes/{uid}`. Ese identificador y las reglas permiten una confirmación por usuario en cada reporte. Una transacción guarda el voto y suma uno al total que se muestra en el detalle. Solo el autor puede mover el reporte de Pendiente a En revisión y después a Resuelto.
 
 ## 4. Demostración y pruebas
 
