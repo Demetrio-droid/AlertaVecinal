@@ -311,7 +311,7 @@ private fun ReportDetails(
 @Composable
 private fun rememberOnline(): Boolean {
     val context = LocalContext.current
-    val manager = remember(context) { context.getSystemService(ConnectivityManager::class.java) }
+    val manager = remember(context) { checkNotNull(context.getSystemService(ConnectivityManager::class.java)) }
     fun connected() = manager.getNetworkCapabilities(manager.activeNetwork)
         ?.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED) == true
     var online by remember { mutableStateOf(connected()) }
