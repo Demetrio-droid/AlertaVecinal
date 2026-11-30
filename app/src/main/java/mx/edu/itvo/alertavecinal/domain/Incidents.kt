@@ -79,6 +79,13 @@ interface LocationTracker {
     suspend fun currentLocation(): Coordinates
 }
 
+interface PhotoRepository {
+    fun createCameraDestination(): String
+    suspend fun compress(source: String): String
+    suspend fun preview(photo: String, queued: Boolean): String?
+    suspend fun discardDraft(path: String)
+}
+
 class CreateReportUseCase(private val repository: IncidentRepository) {
     suspend operator fun invoke(draft: ReportDraft) {
         val title = draft.title.trim()

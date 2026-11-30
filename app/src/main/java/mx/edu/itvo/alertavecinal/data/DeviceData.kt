@@ -16,6 +16,7 @@ import kotlinx.coroutines.tasks.await
 import kotlinx.coroutines.withContext
 import mx.edu.itvo.alertavecinal.domain.Coordinates
 import mx.edu.itvo.alertavecinal.domain.LocationTracker
+import mx.edu.itvo.alertavecinal.domain.PhotoRepository
 import java.io.File
 
 class GpsTracker(private val client: FusedLocationProviderClient) : LocationTracker {
@@ -31,14 +32,15 @@ class GpsTracker(private val client: FusedLocationProviderClient) : LocationTrac
     }
 }
 
-class PhotoFiles(private val context: Context, private val cloud: FirebaseServices) {
-    fun cameraUri(): Uri {
+class PhotoFiles(private val context: Context, private val cloud: FirebaseServices) : PhotoRepository {
+    override fun createCameraDestination(): String {
         val folder = File(context.cacheDir, "camera").apply { mkdirs() }
         val file = File.createTempFile("camera-", ".jpg", folder)
-        return FileProvider.getUriForFile(context, "${context.packageName}.files", file)
+        return FileProvider.getUriForFile(context, "${context.packageName}.files", file).toString()
     }
 
-    suspend fun compress(uri: Uri): String = withContext(Dispatchers.IO) {
+    override suspend fun compress(source: String): String = withContext(Dispatchers.IO) {
+        val uri = Uri.parse(source)
         val resolver = context.contentResolver
         val bitmap = if (Build.VERSION.SDK_INT >= 28) {
             ImageDecoder.decodeBitmap(ImageDecoder.createSource(resolver, uri)) { decoder, info, _ ->
@@ -73,8 +75,12 @@ class PhotoFiles(private val context: Context, private val cloud: FirebaseServic
         }
     }
 
-    suspend fun preview(photo: String, queued: Boolean): File = withContext(Dispatchers.IO) {
-        if (queued) return@withContext File(photo)
+    override suspend fun discardDraft(path: String) {
+        withContext(Dispatchers.IO) { File(path).delete() }
+    }
+
+    override suspend fun preview(photo: String, queued: Boolean): String? = withContext(Dispatchers.IO) {
+        if (queued) return@withContext File(photo).takeIf { it.isFile }?.absolutePath
         val cache = File(context.cacheDir, "evidence").apply { mkdirs() }
         val target = File(cache, photo.substringAfterLast('/'))
         if (!target.isFile || target.length() == 0L) {
@@ -86,6 +92,6 @@ class PhotoFiles(private val context: Context, private val cloud: FirebaseServic
                 temporary.delete()
             }
         }
-        target
+        target.absolutePath
     }
 }
