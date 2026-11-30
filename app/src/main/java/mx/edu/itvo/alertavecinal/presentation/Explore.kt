@@ -24,7 +24,7 @@ import com.google.android.gms.maps.model.LatLng
 import com.google.maps.android.compose.GoogleMap
 import com.google.maps.android.compose.Marker
 import com.google.maps.android.compose.rememberCameraPositionState
-import com.google.maps.android.compose.rememberUpdatedMarkerState
+import com.google.maps.android.compose.rememberMarkerState
 import mx.edu.itvo.alertavecinal.BuildConfig
 import mx.edu.itvo.alertavecinal.domain.*
 import kotlin.math.cos
@@ -80,7 +80,7 @@ private fun StreetMap(center: Coordinates, radius: Int, reports: List<IncidentRe
         reports.forEach { report ->
             key(report.id) {
                 Marker(
-                    state = rememberUpdatedMarkerState(LatLng(report.location.latitude, report.location.longitude)),
+                    state = rememberMarkerState(position = LatLng(report.location.latitude, report.location.longitude)),
                     title = report.title,
                     snippet = "${report.category.label} · ${report.status.label}",
                     alpha = when (report.status) {
