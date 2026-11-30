@@ -79,18 +79,43 @@ class FirebaseSession(private val cloud: FirebaseServices) : SessionRepository {
     }
 }
 
-private fun DocumentSnapshot.toRow(): IncidentEntity = IncidentEntity(
-    id = id,
+private data class IncidentDto(
+    val owner: String,
+    val title: String,
+    val description: String,
+    val category: String,
+    val latitude: Double,
+    val longitude: Double,
+    val photo: String,
+    val status: String,
+    val createdAt: Long
+) {
+    fun toEntity(id: String) = IncidentEntity(
+        id, owner, title, description, Category.valueOf(category).name,
+        latitude, longitude, photo, Status.valueOf(status).name, createdAt, false
+    )
+
+    fun fields(): Map<String, Any> = mapOf(
+        "owner" to owner, "title" to title, "description" to description,
+        "category" to category, "latitude" to latitude, "longitude" to longitude,
+        "photo" to photo, "status" to status, "createdAt" to createdAt
+    )
+}
+
+private fun DocumentSnapshot.toDto() = IncidentDto(
     owner = requireNotNull(getString("owner")),
     title = requireNotNull(getString("title")),
     description = requireNotNull(getString("description")),
-    category = Category.valueOf(requireNotNull(getString("category"))).name,
+    category = requireNotNull(getString("category")),
     latitude = requireNotNull(getDouble("latitude")),
     longitude = requireNotNull(getDouble("longitude")),
     photo = requireNotNull(getString("photo")),
-    status = Status.valueOf(requireNotNull(getString("status"))).name,
-    createdAt = requireNotNull(getLong("createdAt")),
-    queued = false
+    status = requireNotNull(getString("status")),
+    createdAt = requireNotNull(getLong("createdAt"))
+)
+
+private fun IncidentEntity.toDto(objectPath: String) = IncidentDto(
+    owner, title, description, category, latitude, longitude, objectPath, status, createdAt
 )
 
 class HybridIncidents(
@@ -111,7 +136,9 @@ class HybridIncidents(
             .whereLessThanOrEqualTo("latitude", north)
             .snapshotsFromServer()
             .collect { snapshot ->
-                val rows = snapshot.documents.mapNotNull { runCatching { it.toRow() }.getOrNull() }
+                val rows = snapshot.documents.mapNotNull { document ->
+                    runCatching { document.toDto().toEntity(document.id) }.getOrNull()
+                }
                 dao.refresh(south, north, rows)
             }
     }
@@ -182,11 +209,7 @@ class HybridIncidents(
                 val file = File(row.photo)
                 val metadata = StorageMetadata.Builder().setContentType("image/jpeg").build()
                 cloud.storage.reference.child(objectPath).putFile(Uri.fromFile(file), metadata).await()
-                document.set(mapOf(
-                    "owner" to row.owner, "title" to row.title, "description" to row.description,
-                    "category" to row.category, "latitude" to row.latitude, "longitude" to row.longitude,
-                    "photo" to objectPath, "status" to row.status, "createdAt" to row.createdAt
-                )).await()
+                document.set(row.toDto(objectPath).fields()).await()
             }
             dao.finish(row.id)
             File(row.photo).delete()
