@@ -12,6 +12,11 @@ if (file("google-services.json").isFile) {
 val secrets = Properties()
 rootProject.file("secrets.properties").takeIf { it.isFile }?.inputStream()?.use { secrets.load(it) }
 
+val emulatorHost = secrets.getProperty("FIREBASE_EMULATOR_HOST", "").trim()
+require(emulatorHost.matches(Regex("[A-Za-z0-9.-]*"))) {
+    "FIREBASE_EMULATOR_HOST debe ser un nombre o una dirección IPv4 sin puerto."
+}
+
 android {
     namespace = "mx.edu.itvo.alertavecinal"
     compileSdk = 35
@@ -22,6 +27,7 @@ android {
         versionCode = 1
         versionName = "1.0"
         manifestPlaceholders["MAPS_API_KEY"] = secrets.getProperty("MAPS_API_KEY", "")
+        buildConfigField("String", "FIREBASE_EMULATOR_HOST", "\"$emulatorHost\"")
         buildConfigField("boolean", "MAPS_ENABLED", secrets.getProperty("MAPS_API_KEY", "").isNotBlank().toString())
     }
     buildFeatures { compose = true; buildConfig = true }

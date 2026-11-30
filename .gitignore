@@ -8,3 +8,8 @@ google-services.json
 *.iml
 *.jks
 *.keystore
+.firebase/
+firebase-debug.log*
+firestore-debug.log*
+ui-debug.log*
+emulator-data/

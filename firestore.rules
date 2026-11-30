@@ -1,0 +1,36 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() {
+      return request.auth != null;
+    }
+    function validNewReport(id) {
+      let d = request.resource.data;
+      let fields = ['owner', 'title', 'description', 'category', 'latitude', 'longitude', 'photo', 'status', 'createdAt'];
+      return d.keys().hasAll(fields) && d.keys().hasOnly(fields)
+        && d.owner == request.auth.uid
+        && d.title is string && d.title.size() >= 4 && d.title.size() <= 80
+        && d.description is string && d.description.size() >= 10 && d.description.size() <= 500
+        && d.category in ['ROAD', 'LIGHT', 'WATER', 'WASTE', 'OTHER']
+        && d.latitude is number && d.latitude >= -90 && d.latitude <= 90
+        && d.longitude is number && d.longitude >= -180 && d.longitude <= 180
+        && d.photo == 'evidence/' + request.auth.uid + '/' + id + '.jpg'
+        && d.status == 'PENDING' && d.createdAt is int && d.createdAt > 0;
+    }
+    match /incidents/{id} {
+      allow read: if signedIn();
+      allow create: if signedIn() && validNewReport(id);
+      allow update: if signedIn() && request.auth.uid == resource.data.owner
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status'])
+        && ((resource.data.status == 'PENDING' && request.resource.data.status == 'REVIEW')
+          || (resource.data.status == 'REVIEW' && request.resource.data.status == 'RESOLVED'));
+      match /votes/{uid} {
+        allow get: if signedIn() && request.auth.uid == uid;
+        allow create: if signedIn() && request.auth.uid == uid
+          && exists(/databases/$(database)/documents/incidents/$(id))
+          && request.resource.data.keys().hasOnly(['confirmed'])
+          && request.resource.data.confirmed == true;
+      }
+    }
+  }
+}

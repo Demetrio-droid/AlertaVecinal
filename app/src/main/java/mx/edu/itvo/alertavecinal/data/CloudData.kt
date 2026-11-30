@@ -4,6 +4,7 @@ import android.content.Context
 import android.net.Uri
 import androidx.work.*
 import com.google.firebase.FirebaseApp
+import com.google.firebase.FirebaseOptions
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.DocumentSnapshot
 import com.google.firebase.firestore.FirebaseFirestore
@@ -23,13 +24,35 @@ import java.io.File
 import java.util.UUID
 
 class FirebaseServices(context: Context) {
-    private val app = FirebaseApp.getApps(context).firstOrNull()
+    private val emulatorHost = mx.edu.itvo.alertavecinal.BuildConfig.FIREBASE_EMULATOR_HOST
+        .takeIf { mx.edu.itvo.alertavecinal.BuildConfig.DEBUG && it.isNotBlank() }
+    private val app = if (emulatorHost != null) {
+        FirebaseApp.initializeApp(
+            context,
+            FirebaseOptions.Builder()
+                .setApplicationId("1:123456789:android:1234567890abcdef")
+                .setApiKey("AIzaSyDemoFirebaseEmulatorOnly000000000")
+                .setProjectId("demo-alertavecinal")
+                .setStorageBucket("demo-alertavecinal.appspot.com")
+                .build(),
+            "local-emulator"
+        )
+    } else FirebaseApp.getApps(context).firstOrNull { it.name == FirebaseApp.DEFAULT_APP_NAME }
+
     val configured = app != null
-    val auth by lazy { app?.let { FirebaseAuth.getInstance(it) } }
-    val firestore get() = FirebaseFirestore.getInstance(checkNotNull(app) {
-        "Configura Firebase con el archivo google-services.json."
-    })
-    val storage get() = FirebaseStorage.getInstance(checkNotNull(app))
+    val auth by lazy {
+        app?.let { FirebaseAuth.getInstance(it) }?.apply { emulatorHost?.let { useEmulator(it, 9099) } }
+    }
+    val firestore by lazy {
+        FirebaseFirestore.getInstance(checkNotNull(app)).apply {
+            emulatorHost?.let { useEmulator(it, 8080) }
+        }
+    }
+    val storage by lazy {
+        FirebaseStorage.getInstance(checkNotNull(app)).apply {
+            emulatorHost?.let { useEmulator(it, 9199) }
+        }
+    }
 }
 
 class FirebaseSession(private val cloud: FirebaseServices) : SessionRepository {
