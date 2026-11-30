@@ -165,6 +165,7 @@ class HybridIncidents(
             if (!transaction.get(reference).exists()) {
                 transaction.set(reference, mapOf("confirmed" to true))
             }
+            Unit
         }.await()
     }
 
